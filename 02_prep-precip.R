@@ -97,7 +97,7 @@ strata_r <- sf::st_transform(strata_sf, terra::crs(r)) |> # polygons to the rast
 lab <- sf::st_point_on_surface(strata_r)
 
 # crop to the strata with a margin of a few cells so the edges show context
-win <- terra::ext(terra::vect(strata_r)) + 0.05
+win <- terra::ext(terra::vect(strata_r)) + 0.02
 rc <- terra::crop(r, win, snap = "out")
 df <- terra::as.data.frame(rc, xy = TRUE, na.rm = TRUE) |>
   setNames(c("x", "y", "ppt"))
@@ -118,16 +118,11 @@ ggplot() +
     name = "Precip. \n(mm)"
   ) +
   coord_sf(crs = sf::st_crs(strata_r), expand = FALSE) +
-  labs(
-    title = paste("PRISM daily precipitation,", format(date_sel, "%B %d, %Y")),
-    x = NULL,
-    y = NULL
-  ) +
-  theme_minimal() +
-  theme(panel.grid = element_blank())
+  theme_void()
 
 ggsave(
   "figures/prism_example_2010-10-25.png",
   width = 7,
-  height = 8
+  height = 7.8,
+  bg = "white"
 )
