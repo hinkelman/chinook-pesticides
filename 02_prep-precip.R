@@ -1,4 +1,3 @@
-# library(readnoaa)
 library(prism)
 library(dplyr)
 library(lubridate)
@@ -8,14 +7,15 @@ source("00_setup.R")
 
 prism_set_dl_dir("~/prismtmp")
 
-# start two days early so rain3 is complete on the first day of the study period
-rain_start <- ymd(paste0(min(water_years) - 1, "-10-01")) - days(2)
-rain_end <- ymd(paste0(max(water_years), "-09-30"))
+# start two days early so prcp3 is complete on the first day of the study period
+prcp_start <- ymd(paste0(min(water_years) - 1, "-10-01")) - days(2)
+prcp_end <- ymd(paste0(max(water_years), "-09-30"))
 
+# downloads >20GB of data
 get_prism_dailys(
   type = "ppt",
-  minDate = rain_start,
-  maxDate = rain_end,
+  minDate = prcp_start,
+  maxDate = prcp_end,
   keepZip = FALSE,
   resolution = "4km"
 )
@@ -23,16 +23,16 @@ get_prism_dailys(
 prism_archive_clean(
   "ppt",
   "daily",
-  minDate = rain_start,
-  maxDate = rain_end,
+  minDate = prcp_start,
+  maxDate = prcp_end,
   resolution = "4km"
 )
 
 pd <- prism_archive_subset(
   "ppt",
   "daily",
-  minDate = rain_start,
-  maxDate = rain_end,
+  minDate = prcp_start,
+  maxDate = prcp_end,
   resolution = "4km"
 )
 
@@ -64,7 +64,17 @@ stratum_means <- function(idx) {
 
 chunks <- split(seq_along(ppt_files), water_year(ppt_dates))
 prism_daily <- bind_rows(lapply(chunks, stratum_means))
-saveRDS(prism_daily, file.path("data", "precip_data.rds")) # keep this; the rasters can go
+
+# prcp3: precipitation on the day and the two days before (mm). Missing days stay missing.
+prcp <- prism_daily |>
+  arrange(stratum, date) |>
+  group_by(stratum) |>
+  tidyr::complete(date = seq(prcp_start, prcp_end, by = "day")) |>
+  mutate(prcp3 = prcp_mm + lag(prcp_mm, 1) + lag(prcp_mm, 2)) |>
+  ungroup() |>
+  filter(date >= prcp_start + 2)
+
+saveRDS(prcp, file.path("data", "prcp_data.rds"))
 
 # Figure showing PRISM data for a selected date
 
