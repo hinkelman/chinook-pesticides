@@ -1,29 +1,36 @@
+library(sf)
+library(dplyr)
+library(lubridate)
+library(ggplot2)
+
 dirs <- c("data", "output", "figures")
 
 for (d in dirs) {
   dir.create(d, recursive = TRUE, showWarnings = FALSE)
 }
 
+chemicals <- c("bifenthrin", "imidacloprid", "fipronil", "diuron")
 water_years <- 2011L:2024L
 
 wyt <- read.csv(
   "https://raw.githubusercontent.com/EnvironmentalScienceAssociates/esaRmisc/master/data-raw/WaterYearType.csv"
 ) |>
   # using Sacramento indices
-  dplyr::select(water_year = WaterYear, wyt = SAC) |>
-  dplyr::filter(water_year %in% water_years) |>
-  dplyr::mutate(wet = ifelse(wyt %in% c("W", "AN"), "Wet", "Dry"))
+  select(water_year = WaterYear, wyt = SAC) |>
+  filter(water_year %in% water_years) |>
+  mutate(wet = ifelse(wyt %in% c("W", "AN"), "Wet", "Dry"))
 
-strata_sf <- deltamapr::R_EDSM_Strata_1718P1
-crs_m <- sf::st_crs(strata_sf)
+strata_sf <- deltamapr::R_EDSM_Strata_1718P1 |>
+  filter(!Stratum %in% c("Suisun Marsh", "Western Delta"))
+crs_m <- st_crs(strata_sf)
 
 # Functions --------------------------------------------------------------
 
 # assign points (lon/lat, WGS84) to strata_sf; NA if outside every stratum
 assign_stratum <- function(data, coords) {
-  sf::st_as_sf(data, coords = coords, crs = 4326) |>
-    sf::st_transform(crs_m) |>
-    sf::st_join(strata_sf, join = sf::st_within)
+  st_as_sf(data, coords = coords, crs = 4326) |>
+    st_transform(crs_m) |>
+    st_join(strata_sf, join = st_within)
 }
 
 water_year <- function(x) {
