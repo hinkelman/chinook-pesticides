@@ -63,7 +63,7 @@ chunks <- split(seq_along(ppt_files), water_year(ppt_dates))
 prism_daily <- bind_rows(lapply(chunks, stratum_means))
 
 # prcp3: precipitation on the day and the two days before (mm). Missing days stay missing.
-prcp <- prism_daily |>
+prism <- prism_daily |>
   arrange(stratum, date) |>
   group_by(stratum) |>
   tidyr::complete(date = seq(prcp_start, prcp_end, by = "day")) |>
@@ -71,7 +71,7 @@ prcp <- prism_daily |>
   ungroup() |>
   filter(date >= prcp_start + 2)
 
-saveRDS(prcp, file.path("data", "prcp_data.rds"))
+saveRDS(prism, file.path("data", "prism_data.rds"))
 
 # Figure showing PRISM data for a selected date
 
