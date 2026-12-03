@@ -1,7 +1,4 @@
 library(prism)
-library(dplyr)
-library(lubridate)
-library(ggplot2)
 
 source("00_setup.R")
 
@@ -112,7 +109,7 @@ ggplot() +
     data = lab,
     aes(label = paste(round(prcp_mm), "mm")),
     size = 2.5,
-    label.size = 0,
+    linewidth = 0,
     fill = alpha("white", 0.8)
   ) +
   scale_fill_viridis_c(
@@ -131,6 +128,6 @@ ggplot() +
 
 ggsave(
   "figures/prism_example_2010-10-25.png",
-  width = 8,
-  height = 7.5
+  width = 7,
+  height = 8
 )
