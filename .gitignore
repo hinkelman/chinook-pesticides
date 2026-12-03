@@ -54,5 +54,6 @@ src/*.o
 src/*.so
 src/*.dll
 
-# data folder
 data/
+figures/
+output/
