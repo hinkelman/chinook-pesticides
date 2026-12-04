@@ -67,6 +67,7 @@ prism <- prism_daily |>
   arrange(stratum, date) |>
   group_by(stratum) |>
   tidyr::complete(date = seq(prcp_start, prcp_end, by = "day")) |>
+  arrange(date, .by_group = TRUE) |>
   mutate(prcp3 = prcp_mm + lag(prcp_mm, 1) + lag(prcp_mm, 2)) |>
   ungroup() |>
   filter(date >= prcp_start + 2)
