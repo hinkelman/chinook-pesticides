@@ -17,7 +17,10 @@ read_surf <- function(pth) {
 
 water <- lapply(surf_files, function(f) {
   read_surf(file.path(temp_dir, f)) |>
-    mutate(water_year = water_year(sample_date)) |>
+    mutate(
+      sample_date = as.Date(sample_date),
+      water_year = water_year(sample_date)
+    ) |>
     filter(water_year %in% water_years & chemical_name %in% chemicals)
 }) |>
   bind_rows()
@@ -40,7 +43,7 @@ water_dedup <- water |>
     mdl = coalesce(mdl, loq), # no MDL: censor at the LOQ
     status = case_when(
       concentration_ppb > 0 ~ "quantified",
-      trace_flag %in% TRUE ~ "trace",
+      trace_flag == "t" ~ "trace",
       .default = "nondetect"
     ),
     rank = match(status, c("quantified", "trace", "nondetect"))
