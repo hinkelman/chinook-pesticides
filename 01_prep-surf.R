@@ -71,6 +71,8 @@ saveRDS(
   file.path("data", "surf_data.rds")
 )
 
+# Sites Map --------------------------------------------------------------
+
 ggplot() +
   geom_sf(data = strata_sf, aes(fill = stratum)) +
   geom_sf(

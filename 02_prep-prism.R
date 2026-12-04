@@ -73,7 +73,7 @@ prism <- prism_daily |>
 
 saveRDS(prism, file.path("data", "prism_data.rds"))
 
-# Figure showing PRISM data for a selected date
+# Figure showing PRISM data for a selected date --------------------------
 
 date_sel <- ymd("2010-10-25")
 
