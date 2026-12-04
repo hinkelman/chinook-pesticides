@@ -53,7 +53,7 @@ stratum_means <- function(idx) {
     ID = FALSE
   )
   data.frame(
-    stratum = rep(strata_v$Stratum, times = length(idx)),
+    stratum = rep(strata_v$stratum, times = length(idx)),
     date = rep(ppt_dates[idx], each = nrow(strata_v)),
     prcp_mm = as.vector(as.matrix(m))
   )
@@ -89,10 +89,7 @@ f <- pd_to_file(
 r <- terra::rast(f)
 strata_r <- sf::st_transform(strata_sf, terra::crs(r)) |> # polygons to the raster's CRS (NAD83 lon/lat)
   # add means to use as labels
-  left_join(
-    filter(prism_daily, date == date_sel),
-    by = join_by(Stratum == stratum)
-  )
+  left_join(filter(prism_daily, date == date_sel))
 
 lab <- sf::st_point_on_surface(strata_r)
 
