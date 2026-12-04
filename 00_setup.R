@@ -12,6 +12,15 @@ for (d in dirs) {
 chemicals <- c("bifenthrin", "imidacloprid", "fipronil", "diuron")
 water_years <- 2011L:2024L
 
+# lowest US EPA aquatic life benchmarks (ug/L) as tabulated by DPR
+# (Study 321 2024 report, Table 1); all four are freshwater invertebrate chronic
+benchmarks <- c(
+  "bifenthrin" = 0.00005,
+  "imidacloprid" = 0.01,
+  "fipronil" = 0.011,
+  "diuron" = 0.83
+)
+
 wyt <- read.csv(
   "https://raw.githubusercontent.com/EnvironmentalScienceAssociates/esaRmisc/master/data-raw/WaterYearType.csv"
 ) |>
