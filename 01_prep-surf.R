@@ -27,7 +27,7 @@ sites_sf <- water |>
   distinct() |>
   filter(!is.na(longitude) & !is.na(latitude)) |>
   assign_stratum(coords = c("longitude", "latitude")) |>
-  filter(!is.na(Stratum))
+  filter(!is.na(stratum))
 
 # One row per sample, with censoring bounds.
 # status: "quantified" (conc > 0), "trace" (detected between MDL and LOQ; SURF records conc = 0 with
@@ -72,14 +72,21 @@ saveRDS(
 )
 
 ggplot() +
-  geom_sf(data = strata_sf, fill = NA, color = "grey40") +
-  geom_sf(data = sites_sf, alpha = 0.8) +
+  geom_sf(data = strata_sf, aes(fill = stratum)) +
+  geom_sf(
+    data = sites_sf,
+    alpha = 0.8,
+    shape = 21,
+    color = "black",
+    fill = "white"
+  ) +
+  scale_fill_brewer(name = "", type = "qual", palette = "Set3") +
   coord_sf(crs = st_crs(sites_sf), expand = TRUE) +
   theme_void()
 
 ggsave(
   "figures/surf_sites.png",
-  width = 6.75,
-  height = 8,
+  width = 8,
+  height = 6,
   bg = "white"
 )
