@@ -93,6 +93,7 @@ common_cols <- c(
   "location",
   "region_code",
   "station_code",
+  "water_year",
   "sample_date",
   "method_code"
 )
