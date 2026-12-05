@@ -77,3 +77,10 @@ wy_yday <- function(x) {
       ifelse(is_leap_year(x_lt$year + 1900L), -273, -272)
     )
 }
+
+# decimal water year: the integer part is the water year and October 1 is .000,
+# e.g., 2011-04-01 (WY2011) is 2011.499
+wy_dd <- function(x) {
+  wy <- water_year(x)
+  wy + (wy_yday(x) - 1) / ifelse(leap_year(wy), 366, 365)
+}
