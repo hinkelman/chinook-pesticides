@@ -114,7 +114,7 @@ catch <- lapply(trap_methods, function(meth) {
     filter(
       organism_code == "CHN" &
         mark_code == "None" &
-        race_by_length %in% c("Fall", "Winter", "LateFall", "Spring")
+        race_by_length %in% chn_runs
     ) |>
     summarise(
       count = sum(count, na.rm = TRUE),
