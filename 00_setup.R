@@ -2,6 +2,7 @@ library(sf)
 library(dplyr)
 library(lubridate)
 library(ggplot2)
+library(mgcv)
 
 dirs <- c("data", "output", "figures")
 
