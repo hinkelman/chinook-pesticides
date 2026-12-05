@@ -9,15 +9,14 @@ for (d in dirs) {
   dir.create(d, recursive = TRUE, showWarnings = FALSE)
 }
 
-chn_runs <- c("Winter", "Spring", "Fall", "LateFall")
-chemicals <- c("bifenthrin", "imidacloprid", "fipronil", "diuron")
+chn_runs <- c("Winter", "Spring", "Fall")
+chemicals <- c("bifenthrin", "imidacloprid", "diuron")
 
 # lowest US EPA aquatic life benchmarks (ug/L) as tabulated by DPR
 # (Study 321 2024 report, Table 1); all four are freshwater invertebrate chronic
 benchmarks <- c(
   "bifenthrin" = 0.00005,
   "imidacloprid" = 0.01,
-  "fipronil" = 0.011,
   "diuron" = 0.83
 )
 
