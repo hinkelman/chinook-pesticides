@@ -13,7 +13,7 @@ chn_runs <- c("Winter", "Spring", "Fall")
 chemicals <- c("bifenthrin", "imidacloprid", "diuron")
 
 # lowest US EPA aquatic life benchmarks (ug/L) as tabulated by DPR
-# (Study 321 2024 report, Table 1); all four are freshwater invertebrate chronic
+# (Study 321 2024 report, Table 1); all three are freshwater invertebrate chronic
 benchmarks <- c(
   "bifenthrin" = 0.00005,
   "imidacloprid" = 0.01,
