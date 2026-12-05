@@ -1,11 +1,16 @@
+# PRISM day is defined as 1200 UTC-1200 UTC (e.g., 7 AM-7AM EST) and
+# uses a day-ending naming convention, e.g., a day ending at 1200 UTC on 1 January is labeled 1 January
+# 12:00 UTC is 4 AM PST (winter) or 5 AM PDT (summer)
+# the value labeled October 25 covers about 4 AM October 24 to 4 AM October 25
+# thus, date reflects previous day's precip
+
 library(prism)
 
 source("00_setup.R")
 
 prism_set_dl_dir("~/prismtmp")
 
-# start two days early so prcp3 is complete on the first day of the study period
-prcp_start <- ymd(paste0(min(water_years) - 1, "-10-01")) - days(2)
+prcp_start <- ymd(paste0(min(water_years) - 1, "-10-01"))
 prcp_end <- ymd(paste0(max(water_years), "-09-30"))
 
 # downloads >20GB of data
@@ -61,18 +66,7 @@ stratum_means <- function(idx) {
 
 chunks <- split(seq_along(ppt_files), water_year(ppt_dates))
 prism_daily <- bind_rows(lapply(chunks, stratum_means))
-
-# prcp3: precipitation on the day and the two days before (mm). Missing days stay missing.
-prism <- prism_daily |>
-  arrange(stratum, date) |>
-  group_by(stratum) |>
-  tidyr::complete(date = seq(prcp_start, prcp_end, by = "day")) |>
-  arrange(date, .by_group = TRUE) |>
-  mutate(prcp3 = prcp_mm + lag(prcp_mm, 1) + lag(prcp_mm, 2)) |>
-  ungroup() |>
-  filter(date >= prcp_start + 2)
-
-saveRDS(prism, file.path("data", "prism_data.rds"))
+saveRDS(prism_daily, file.path("data", "prism_data.rds"))
 
 # Figure showing PRISM data for a selected date --------------------------
 
