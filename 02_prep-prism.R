@@ -99,7 +99,7 @@ ggplot() +
   geom_sf(data = strata_r, fill = NA, linewidth = 0.6, colour = "black") +
   geom_sf_label(
     data = lab,
-    aes(label = paste(round(prcp_mm), "mm")),
+    aes(label = paste(stratum, "\n", round(prcp_mm), "mm")),
     size = 2.5,
     linewidth = 0,
     fill = alpha("white", 0.8)
@@ -114,7 +114,7 @@ ggplot() +
 
 ggsave(
   "figures/prism_example_2010-10-25.png",
-  width = 7,
-  height = 7.8,
+  width = 8,
+  height = 8,
   bg = "white"
 )
