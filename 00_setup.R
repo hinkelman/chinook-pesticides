@@ -30,19 +30,17 @@ wyt <- read.csv(
   mutate(wet = ifelse(wyt %in% c("W", "AN"), "Wet", "Dry"))
 
 strata_levels <- c(
-  "Cache Slough/Liberty Island",
-  "Sac Deep Water Shipping Channel",
   "Upper Sacramento",
+  "Lower Sacramento",
   "Eastern Delta",
   "Southern Delta",
   "Lower San Joaquin",
-  "Lower Sacramento",
   "Suisun Bay"
 )
 
 strata_sf <- deltamapr::R_EDSM_Strata_1718P1 |>
   rename(stratum = Stratum) |>
-  filter(!stratum %in% c("Suisun Marsh", "Western Delta")) |>
+  filter(stratum %in% strata_levels) |>
   mutate(stratum = factor(stratum, levels = strata_levels))
 crs_m <- st_crs(strata_sf)
 
