@@ -9,8 +9,8 @@ for (d in dirs) {
   dir.create(d, recursive = TRUE, showWarnings = FALSE)
 }
 
+chn_runs <- c("Winter", "Spring", "Fall", "LateFall")
 chemicals <- c("bifenthrin", "imidacloprid", "fipronil", "diuron")
-water_years <- 2011L:2024L
 
 # lowest US EPA aquatic life benchmarks (ug/L) as tabulated by DPR
 # (Study 321 2024 report, Table 1); all four are freshwater invertebrate chronic
@@ -21,6 +21,7 @@ benchmarks <- c(
   "diuron" = 0.83
 )
 
+water_years <- 2011L:2024L
 wyt <- read.csv(
   "https://raw.githubusercontent.com/EnvironmentalScienceAssociates/esaRmisc/master/data-raw/WaterYearType.csv"
 ) |>
