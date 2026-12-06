@@ -1,5 +1,3 @@
-library(mgcv)
-
 source("00_setup.R")
 
 surf <- readRDS(file.path("data", "surf_data.rds"))
@@ -67,7 +65,8 @@ thresholds <- water |>
 
 # Models ---------------------------------------------------------------
 
-# One censored GAM per chemical: stratum, long-term trend, season, and rainfall in the stratum.
+# One censored GAM per chemical: stratum, long-term trend (not bifenthrin), season, rainfall in the
+# stratum, and filtered vs. not (not imidacloprid).
 # No site random effect: most sites never detect and many were sampled once, so site effects aren't identifiable.
 # Strata with too few samples or detections are left out rather than estimated at -Inf.
 min_samples <- 30
@@ -90,9 +89,18 @@ fit_model <- function(chem) {
     )
 
   form <- cbind(y1, y2) ~
-    stratum + s(date_dec, k = 8) + s(wy_day, bs = "cc", k = 8) + s(lprcp, k = 5)
+    stratum + s(wy_day, bs = "cc", k = 8) + s(lprcp, k = 5)
 
-  if (nlevels(d$filtered) > 1) {
+  # long-term trend, except bifenthrin: its trend was unstable, driven by a few
+  # samples from single programs in sparse years (2012-2015)
+  if (chem != "bifenthrin") {
+    form <- update(form, . ~ . + s(date_dec, k = 8))
+  }
+
+  # filtered vs. not, except imidacloprid: it dissolves, so filtration removes
+  # little, and the difference mostly reflected which programs and sites sampled
+  # unfiltered water
+  if (chem != "imidacloprid" & nlevels(d$filtered) > 1) {
     form <- update(form, . ~ . + filtered)
   }
 
@@ -136,7 +144,11 @@ model_summary <- lapply(chemicals, function(chem) {
     detects = sum(fit$data$detected),
     strata = length(fit$strata),
     sigma = fit$sigma,
-    p_trend = s_table["s(date_dec)", "p-value"],
+    p_trend = if ("s(date_dec)" %in% rownames(s_table)) {
+      s_table["s(date_dec)", "p-value"]
+    } else {
+      NA
+    },
     p_season = s_table["s(wy_day)", "p-value"],
     p_rain = s_table["s(lprcp)", "p-value"],
     dev_expl = summary(fit$model)$dev.expl,
