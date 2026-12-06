@@ -73,25 +73,3 @@ saveRDS(
   list("water" = water_dedup, "sites_sf" = sites_sf),
   file.path("data", "surf_data.rds")
 )
-
-# Sites Map --------------------------------------------------------------
-
-ggplot() +
-  geom_sf(data = strata_sf, aes(fill = stratum)) +
-  geom_sf(
-    data = sites_sf,
-    alpha = 0.8,
-    shape = 21,
-    color = "black",
-    fill = "white"
-  ) +
-  scale_fill_brewer(name = "", type = "qual", palette = "Set2") +
-  coord_sf(crs = st_crs(sites_sf), expand = TRUE) +
-  theme_void()
-
-ggsave(
-  "figures/surf_sites.png",
-  width = 6,
-  height = 8,
-  bg = "white"
-)

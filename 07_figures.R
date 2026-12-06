@@ -1,7 +1,10 @@
 source("00_setup.R")
 
-fish <- readRDS(file.path("data", "fish_timing.rds")) # from 04_fish-timing.R
-ov <- readRDS(file.path("data", "overlap.rds")) # from 06_overlap.R
+surf <- readRDS(file.path("data", "surf_data.rds"))
+prism <- readRDS(file.path("data", "prism_data.rds"))
+djfmp <- readRDS(file.path("data", "djfmp_data.rds"))
+fish <- readRDS(file.path("data", "fish_timing.rds"))
+ov <- readRDS(file.path("data", "overlap.rds"))
 
 run_colors <- c("Winter" = "#2a78d6", "Spring" = "#1baf7a", "Fall" = "#eb6834")
 chem_colors <- c(
@@ -13,6 +16,101 @@ chem_colors <- c(
 # x axis in day of water year
 wy_breaks <- c(1, 93, 183, 274)
 wy_labels <- c("Oct", "Jan", "Apr", "Jul")
+
+# Surf Sites Map --------------------------------------------------------------
+
+ggplot() +
+  geom_sf(data = strata_sf, aes(fill = stratum)) +
+  geom_sf(
+    data = surf$sites_sf,
+    alpha = 0.8,
+    shape = 21,
+    color = "black",
+    fill = "white"
+  ) +
+  scale_fill_brewer(name = "", type = "qual", palette = "Set2") +
+  coord_sf(crs = st_crs(surf$sites_sf), expand = TRUE) +
+  theme_void()
+
+ggsave(
+  "figures/surf_sites.png",
+  width = 6,
+  height = 8,
+  bg = "white"
+)
+
+# PRISM example figure --------------------------------------------------------
+
+date_sel <- ymd("2010-10-25")
+
+f <- pd_to_file(
+  prism_archive_subset(
+    "ppt",
+    "daily",
+    dates = date_sel,
+    resolution = "4km"
+  )
+)
+
+r <- terra::rast(f)
+strata_r <- sf::st_transform(strata_sf, terra::crs(r)) |> # polygons to the raster's CRS (NAD83 lon/lat)
+  # add means to use as labels
+  left_join(filter(prism, date == date_sel))
+
+lab <- sf::st_point_on_surface(strata_r)
+
+# crop to the strata with a margin of a few cells so the edges show context
+win <- terra::ext(terra::vect(strata_r)) + 0.02
+rc <- terra::crop(r, win, snap = "out")
+df <- terra::as.data.frame(rc, xy = TRUE, na.rm = TRUE) |>
+  setNames(c("x", "y", "ppt"))
+
+ggplot() +
+  geom_tile(data = df, aes(x, y, fill = ppt), linewidth = 0.15) +
+  geom_sf(data = strata_r, fill = NA, linewidth = 0.6, colour = "black") +
+  geom_sf_label(
+    data = lab,
+    aes(label = paste(stratum, "\n", round(prcp_mm), "mm")),
+    size = 2.5,
+    linewidth = 0,
+    fill = alpha("white", 0.8)
+  ) +
+  scale_fill_viridis_c(
+    option = "mako",
+    direction = -1,
+    name = "Precip. \n(mm)"
+  ) +
+  coord_sf(crs = sf::st_crs(strata_r), expand = FALSE) +
+  theme_void()
+
+ggsave(
+  "figures/prism_example_2010-10-25.png",
+  width = 6,
+  height = 8,
+  bg = "white"
+)
+
+# DJFMP Sites  -----------------------------------------------------------------
+
+ggplot() +
+  geom_sf(data = strata_sf, aes(fill = stratum)) +
+  geom_sf(
+    data = djfmp$sites_sf,
+    alpha = 0.8,
+    shape = 21,
+    color = "black",
+    fill = "white"
+  ) +
+  scale_fill_brewer(name = "", type = "qual", palette = "Set2") +
+  coord_sf(crs = st_crs(djfmp$sites_sf), expand = TRUE) +
+  theme_void()
+
+ggsave(
+  "figures/djfmp_sites.png",
+  width = 6,
+  height = 8,
+  bg = "white"
+)
 
 # Run timing -----------------------------------------------------------
 

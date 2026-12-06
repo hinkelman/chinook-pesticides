@@ -3,6 +3,7 @@ library(dplyr)
 library(lubridate)
 library(ggplot2)
 library(mgcv)
+library(prism)
 
 dirs <- c("data", "output", "figures")
 
@@ -10,6 +11,7 @@ for (d in dirs) {
   dir.create(d, recursive = TRUE, showWarnings = FALSE)
 }
 
+prism_set_dl_dir("~/prismtmp")
 chn_runs <- c("Winter", "Spring", "Fall")
 chemicals <- c("bifenthrin", "imidacloprid", "diuron")
 

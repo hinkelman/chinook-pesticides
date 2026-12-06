@@ -4,11 +4,7 @@
 # the value labeled October 25 covers about 4 AM October 24 to 4 AM October 25
 # thus, date reflects previous day's precip
 
-library(prism)
-
 source("00_setup.R")
-
-prism_set_dl_dir("~/prismtmp")
 
 prcp_start <- ymd(paste0(min(water_years) - 1, "-10-01"))
 prcp_end <- ymd(paste0(max(water_years), "-09-30"))
@@ -67,54 +63,3 @@ stratum_means <- function(idx) {
 chunks <- split(seq_along(ppt_files), water_year(ppt_dates))
 prism_daily <- bind_rows(lapply(chunks, stratum_means))
 saveRDS(prism_daily, file.path("data", "prism_data.rds"))
-
-# Figure showing PRISM data for a selected date --------------------------
-
-date_sel <- ymd("2010-10-25")
-
-f <- pd_to_file(
-  prism_archive_subset(
-    "ppt",
-    "daily",
-    dates = date_sel,
-    resolution = "4km"
-  )
-)
-
-r <- terra::rast(f)
-strata_r <- sf::st_transform(strata_sf, terra::crs(r)) |> # polygons to the raster's CRS (NAD83 lon/lat)
-  # add means to use as labels
-  left_join(filter(prism_daily, date == date_sel))
-
-lab <- sf::st_point_on_surface(strata_r)
-
-# crop to the strata with a margin of a few cells so the edges show context
-win <- terra::ext(terra::vect(strata_r)) + 0.02
-rc <- terra::crop(r, win, snap = "out")
-df <- terra::as.data.frame(rc, xy = TRUE, na.rm = TRUE) |>
-  setNames(c("x", "y", "ppt"))
-
-ggplot() +
-  geom_tile(data = df, aes(x, y, fill = ppt), linewidth = 0.15) +
-  geom_sf(data = strata_r, fill = NA, linewidth = 0.6, colour = "black") +
-  geom_sf_label(
-    data = lab,
-    aes(label = paste(stratum, "\n", round(prcp_mm), "mm")),
-    size = 2.5,
-    linewidth = 0,
-    fill = alpha("white", 0.8)
-  ) +
-  scale_fill_viridis_c(
-    option = "mako",
-    direction = -1,
-    name = "Precip. \n(mm)"
-  ) +
-  coord_sf(crs = sf::st_crs(strata_r), expand = FALSE) +
-  theme_void()
-
-ggsave(
-  "figures/prism_example_2010-10-25.png",
-  width = 6,
-  height = 8,
-  bg = "white"
-)
