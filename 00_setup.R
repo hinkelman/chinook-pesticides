@@ -35,8 +35,7 @@ strata_levels <- c(
   "Lower Sacramento",
   "Eastern Delta",
   "Southern Delta",
-  "Lower San Joaquin",
-  "Suisun Bay"
+  "Lower San Joaquin"
 )
 
 strata_sf <- deltamapr::R_EDSM_Strata_1718P1 |>
