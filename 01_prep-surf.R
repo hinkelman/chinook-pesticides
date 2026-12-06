@@ -91,7 +91,7 @@ ggplot() +
 
 ggsave(
   "figures/surf_sites.png",
-  width = 8,
-  height = 6,
+  width = 6,
+  height = 8,
   bg = "white"
 )
