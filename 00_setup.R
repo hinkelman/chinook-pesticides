@@ -22,13 +22,8 @@ benchmarks <- c(
 )
 
 water_years <- 2011L:2024L
-wyt <- read.csv(
-  "https://raw.githubusercontent.com/EnvironmentalScienceAssociates/esaRmisc/master/data-raw/WaterYearType.csv"
-) |>
-  # using Sacramento indices
-  select(water_year = WaterYear, wyt = SAC) |>
-  filter(water_year %in% water_years) |>
-  mutate(wet = ifelse(wyt %in% c("W", "AN"), "Wet", "Dry"))
+
+n_draws <- 200
 
 strata_levels <- c(
   "Upper Sacramento",

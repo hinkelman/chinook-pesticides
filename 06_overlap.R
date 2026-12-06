@@ -1,18 +1,16 @@
 source("00_setup.R")
 
+set.seed(20051020)
+
 pm <- readRDS(file.path("data", "pesticide_models.rds"))
 fish <- readRDS(file.path("data", "fish_timing.rds"))
 prism <- readRDS(file.path("data", "prism_data.rds"))
 
-set.seed(20261207)
-n_draws <- 200 # must match 04_fish-timing.R; draw i of timing is paired with draw i of exceedance
-
-# every day of the study period in every stratum, with that day's rainfall in
-# the stratum and the water year's type; predictions are for an unfiltered sample
+# every day of the study period in every stratum, with that day's rainfall in the stratum
+# predictions are for an unfiltered sample
 days <- prism |>
   mutate(water_year = water_year(date)) |>
   filter(water_year %in% water_years) |>
-  left_join(select(wyt, water_year, wet), by = "water_year") |>
   mutate(
     date_dec = wy_dd(date),
     wy_day = wy_yday(date),
@@ -24,10 +22,7 @@ days <- prism |>
 
 # P(exceed) for each day and stratum from n_draws draws of the model
 # coefficients. Returns the day keys and a days x draws matrix.
-# no_trend: if TRUE, the long-term trend term is left out of the predictions.
-# Smooths are centered on the data, so this holds the trend at its average level
-# and predictions vary only with stratum, season, and rainfall.
-daily_exceedance <- function(chem, no_trend = FALSE) {
+daily_exceedance <- function(chem) {
   fit <- pm$models[[chem]]
   threshold <- pm$thresholds$threshold[pm$thresholds$chemical_name == chem]
 
@@ -35,14 +30,10 @@ daily_exceedance <- function(chem, no_trend = FALSE) {
     filter(stratum %in% fit$strata) |>
     mutate(stratum = factor(stratum, levels = fit$strata))
 
-  # some models have no trend term (bifenthrin)
-  has_trend <- "s(date_dec)" %in% sapply(fit$model$smooth, \(s) s$label)
-
   X <- predict(
     fit$model,
     grid,
-    type = "lpmatrix",
-    exclude = if (no_trend & has_trend) "s(date_dec)" else NULL
+    type = "lpmatrix"
   )
   B <- MASS::mvrnorm(n_draws, coef(fit$model), vcov(fit$model))
   mu <- X %*% t(B) # days x draws, log10 ug/L
@@ -50,7 +41,7 @@ daily_exceedance <- function(chem, no_trend = FALSE) {
 
   list(
     "keys" = grid |>
-      select(stratum, water_year, wet, date, wy_day) |>
+      select(stratum, water_year, date, wy_day) |>
       mutate(stratum = factor(as.character(stratum), levels = strata_levels)),
     "draws" = p
   )
@@ -75,13 +66,13 @@ calc_overlap <- function(chem, ex) {
 
     lapply(unique(ex$keys$water_year[in_stratum]), function(y) {
       i <- which(in_stratum & ex$keys$water_year == y)
-      w <- as.character(ex$keys$wet[i[1]])
 
       share <- tm$draws[
         match(ex$keys$wy_day[i], tm$keys$wy_day),
         ,
         drop = FALSE
       ]
+
       share <- sweep(share, 2, colSums(share), "/")
       od <- colSums(share * ex$draws[i, , drop = FALSE])
 
@@ -90,7 +81,6 @@ calc_overlap <- function(chem, ex) {
         stratum = strat,
         run = chn_run,
         water_year = y,
-        wet = w,
         overlap = mean(od),
         overlap_lower = unname(quantile(od, 0.025)),
         overlap_upper = unname(quantile(od, 0.975)),
@@ -103,12 +93,7 @@ calc_overlap <- function(chem, ex) {
     mutate(stratum = factor(stratum, levels = strata_levels))
 }
 
-# Wet/dry years cluster in time (droughts in 2012-2016 and 2020-2022), so the
-# long-term trend is confounded with water-year type. For the wet/dry
-# comparison, the trend is held at its average level.
-
 overlap <- list()
-overlap_fixed <- list()
 daily_p <- list()
 
 for (chem in names(pm$models)) {
@@ -121,13 +106,9 @@ for (chem in names(pm$models)) {
       p_lower = apply(ex$draws, 1, quantile, 0.025),
       p_upper = apply(ex$draws, 1, quantile, 0.975)
     )
-
-  ex_fixed <- daily_exceedance(chem, no_trend = TRUE)
-  overlap_fixed[[chem]] <- calc_overlap(chem, ex_fixed) # trend at its average level
 }
 
 overlap <- bind_rows(overlap)
-overlap_fixed <- bind_rows(overlap_fixed)
 daily_p <- bind_rows(daily_p)
 
 # Summaries ------------------------------------------------------------
@@ -153,40 +134,58 @@ overlap_by_stratum <- overlap |>
   group_by(chemical_name, run, stratum) |>
   summarise(years = n(), summarise_draws(draws))
 
-# trend held fixed; by stratum and year type
-overlap_by_stratum_wet <- overlap_fixed |>
-  group_by(chemical_name, run, stratum, wet) |>
-  summarise(years = n(), summarise_draws(draws))
+# Rain effect ----------------------------------------------------------
 
-# trend held fixed; mean across strata within each year, then across years
-overlap_year <- overlap_fixed |>
-  group_by(chemical_name, run, water_year, wet) |>
-  summarise(draws = list(mean_draws(draws)))
+# Chance a sample exceeds the threshold with no rain vs. after a storm, on one
+# day inside the fall- and spring-run passage windows (March 1, mid-period
+# year), for each chemical and modeled stratum. PRISM labels a day by when it
+# ends (12:00 UTC), so "rain" is the 24 hours before early morning of that day.
+# Computed after the overlap draws so it doesn't change them.
+rain_example <- c("none" = 0, "storm" = 10) # mm; a moderate storm, well within the data
+rain_date <- ymd("2018-03-01")
 
-overlap_by_wet <- overlap_year |>
-  group_by(chemical_name, run, wet) |>
-  summarise(years = n(), summarise_draws(draws))
+rain_effect <- lapply(names(pm$models), function(chem) {
+  fit <- pm$models[[chem]]
+  threshold <- pm$thresholds$threshold[pm$thresholds$chemical_name == chem]
 
-# wet minus dry, draw by draw, with the share of draws in which wet is higher
-wet_dry_diff <- overlap_year |>
-  group_by(chemical_name, run, wet) |>
-  summarise(draws = list(mean_draws(draws))) |>
-  group_by(chemical_name, run) |>
-  summarise({
-    d <- draws[[which(wet == "Wet")]] - draws[[which(wet == "Dry")]]
-    tibble(
-      diff = mean(d),
-      diff_lower = unname(quantile(d, 0.025)),
-      diff_upper = unname(quantile(d, 0.975)),
-      p_wet_higher = mean(d > 0)
+  grid <- expand.grid(
+    stratum = factor(fit$strata, levels = fit$strata),
+    rain = names(rain_example)
+  ) |>
+    mutate(
+      prcp_mm = rain_example[rain],
+      lprcp = log1p(prcp_mm),
+      date_dec = wy_dd(rain_date),
+      wy_day = wy_yday(rain_date),
+      filtered = factor(FALSE, levels = c(FALSE, TRUE))
     )
-  })
+
+  X <- predict(fit$model, grid, type = "lpmatrix")
+  B <- MASS::mvrnorm(n_draws, coef(fit$model), vcov(fit$model))
+  p <- 1 - pnorm((log10(threshold) - X %*% t(B)) / fit$sigma)
+
+  # rows are strata within rain level; difference storm minus none, by draw
+  none <- p[grid$rain == "none", , drop = FALSE]
+  storm <- p[grid$rain == "storm", , drop = FALSE]
+  storm_minus_none <- storm - none
+
+  tibble(
+    chemical_name = chem,
+    stratum = factor(fit$strata, levels = strata_levels),
+    p_none = rowMeans(none),
+    p_storm = rowMeans(storm),
+    diff = rowMeans(storm_minus_none),
+    diff_lower = apply(storm_minus_none, 1, quantile, 0.025),
+    diff_upper = apply(storm_minus_none, 1, quantile, 0.975)
+  )
+}) |>
+  bind_rows()
 
 saveRDS(
   list(
     "overlap" = overlap,
-    "overlap_fixed" = overlap_fixed,
-    "daily_p" = daily_p
+    "daily_p" = daily_p,
+    "rain_effect" = rain_effect
   ),
   file.path("data", "overlap.rds")
 )
@@ -198,19 +197,7 @@ write.csv(
 )
 
 write.csv(
-  overlap_by_stratum_wet,
-  file.path("output", "overlap_by_stratum_wet_dry.csv"),
-  row.names = FALSE
-)
-
-write.csv(
-  overlap_by_wet,
-  file.path("output", "overlap_by_wet_dry.csv"),
-  row.names = FALSE
-)
-
-write.csv(
-  wet_dry_diff,
-  file.path("output", "overlap_wet_minus_dry.csv"),
+  rain_effect,
+  file.path("output", "rain_effect.csv"),
   row.names = FALSE
 )

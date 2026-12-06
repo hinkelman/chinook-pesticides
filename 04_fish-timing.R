@@ -1,9 +1,8 @@
 source("00_setup.R")
 
-djfmp <- readRDS(file.path("data", "djfmp_data.rds"))
+set.seed(19950221)
 
-set.seed(20261207)
-n_draws <- 200
+djfmp <- readRDS(file.path("data", "djfmp_data.rds"))
 
 station_strata <- djfmp$sites_sf |>
   st_drop_geometry() |>
