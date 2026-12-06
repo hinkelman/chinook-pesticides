@@ -126,7 +126,7 @@ ggplot() +
     color = "black",
     fill = "white"
   ) +
-  scale_fill_brewer(name = "", type = "qual", palette = "Set3") +
+  scale_fill_brewer(name = "", type = "qual", palette = "Set2") +
   coord_sf(crs = st_crs(sites_sf), expand = TRUE) +
   theme_void()
 
