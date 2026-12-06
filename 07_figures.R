@@ -35,8 +35,28 @@ ggplot() +
 ggsave(
   "figures/surf_sites.png",
   width = 6,
-  height = 8,
-  bg = "white"
+  height = 5
+)
+
+# DJFMP Sites  -----------------------------------------------------------------
+
+ggplot() +
+  geom_sf(data = strata_sf, aes(fill = stratum)) +
+  geom_sf(
+    data = djfmp$sites_sf,
+    alpha = 0.8,
+    shape = 21,
+    color = "black",
+    fill = "white"
+  ) +
+  scale_fill_brewer(name = "", type = "qual", palette = "Set2") +
+  coord_sf(crs = st_crs(djfmp$sites_sf), expand = TRUE) +
+  theme_void()
+
+ggsave(
+  "figures/djfmp_sites.png",
+  width = 6,
+  height = 5,
 )
 
 # PRISM example figure --------------------------------------------------------
@@ -85,32 +105,10 @@ ggplot() +
 
 ggsave(
   "figures/prism_example_2010-10-25.png",
-  width = 6,
-  height = 8,
-  bg = "white"
+  width = 5.625,
+  height = 7.5,
 )
 
-# DJFMP Sites  -----------------------------------------------------------------
-
-ggplot() +
-  geom_sf(data = strata_sf, aes(fill = stratum)) +
-  geom_sf(
-    data = djfmp$sites_sf,
-    alpha = 0.8,
-    shape = 21,
-    color = "black",
-    fill = "white"
-  ) +
-  scale_fill_brewer(name = "", type = "qual", palette = "Set2") +
-  coord_sf(crs = st_crs(djfmp$sites_sf), expand = TRUE) +
-  theme_void()
-
-ggsave(
-  "figures/djfmp_sites.png",
-  width = 6,
-  height = 8,
-  bg = "white"
-)
 
 # Run timing -----------------------------------------------------------
 
@@ -131,14 +129,18 @@ ggplot(
   scale_x_continuous(breaks = wy_breaks, labels = wy_labels) +
   scale_y_continuous(labels = scales::percent) +
   labs(x = "", y = "Daily Percentage of Annual Catch") +
-  theme_minimal() +
-  theme(legend.position = "inside", legend.position.inside = c(0.85, 0.25))
+  theme_minimal(paper = "transparent") +
+  theme(
+    legend.position = "inside",
+    legend.position.inside = c(0.85, 0.25),
+    panel.grid.minor = element_blank(),
+    panel.grid.major = element_line(colour = "grey85")
+  )
 
 ggsave(
   "figures/run_timing.png",
-  width = 10,
-  height = 7,
-  bg = "white"
+  width = 7,
+  height = 5
 )
 
 # Seasonal exceedance --------------------------------------------------
@@ -167,19 +169,22 @@ ggplot(exceed, aes(wy_day, p, color = stratum)) +
   facet_wrap(~chemical_name, nrow = 1) +
   scale_color_brewer(name = "", type = "qual", palette = "Set2") +
   scale_x_continuous(breaks = wy_breaks, labels = wy_labels) +
-  scale_y_continuous(labels = scales::percent) +
+  scale_y_continuous(breaks = seq(0, 1, 0.1), labels = scales::percent) +
   labs(
     x = "",
     y = "Daily Chance Sample Exceeds Threshold"
   ) +
-  theme_minimal() +
-  theme(legend.position = "top")
+  theme_minimal(paper = "transparent") +
+  theme(
+    legend.position = "top",
+    panel.grid.minor = element_blank(),
+    panel.grid.major = element_line(colour = "grey85")
+  )
 
 ggsave(
   "figures/seasonal_exceedance.png",
-  width = 10,
-  height = 7,
-  bg = "white"
+  width = 7,
+  height = 5
 )
 
 # Overlap --------------------------------------------------------------
@@ -226,14 +231,13 @@ ggplot(overlap_stratum, aes(run, stratum, fill = overlap)) +
     labels = scales::percent
   ) +
   labs(x = "Chinook Salmon Run", y = "") +
-  theme_minimal() +
+  theme_minimal(paper = "transparent") +
   theme(panel.grid = element_blank())
 
 ggsave(
   "figures/overlap.png",
-  width = 10,
-  height = 7,
-  bg = "white"
+  width = 8,
+  height = 5
 )
 
 # Overlap as a share of time: one stratum and run ----------------------
@@ -280,19 +284,22 @@ ggplot(example, aes(wy_day)) +
   facet_wrap(~chemical_name, nrow = 1) +
   scale_fill_manual(values = chem_colors, guide = "none") +
   scale_x_continuous(breaks = wy_breaks, labels = wy_labels) +
-  scale_y_continuous(labels = scales::percent) +
+  scale_y_continuous(breaks = seq(0, 0.02, 0.002), labels = scales::percent) +
   labs(
     x = "",
     y = "Daily Percentage of Annual Catch",
     title = paste0(example_stratum, " ", example_run, "-Run Chinook Salmon")
   ) +
-  theme_minimal()
+  theme_minimal(paper = "transparent") +
+  theme(
+    panel.grid.minor = element_blank(),
+    panel.grid.major = element_line(colour = "grey85")
+  )
 
 ggsave(
   "figures/overlap_area.png",
   width = 8,
-  height = 4,
-  bg = "white"
+  height = 5
 )
 
 # Rain effect ----------------------------------------------------------
@@ -319,22 +326,25 @@ ggplot(rain, aes(y = y, color = chemical_name)) +
   geom_point(aes(x = p_none), shape = 21, fill = "white", size = 2.5) +
   geom_point(aes(x = p_storm), size = 2.5) +
   scale_color_manual(name = "", values = chem_colors) +
-  scale_x_continuous(labels = scales::percent, limits = c(0, NA)) +
+  scale_x_continuous(labels = scales::percent, breaks = seq(0, 1, 0.1)) +
   scale_y_continuous(
     breaks = seq_along(levels(rain$stratum)),
     labels = levels(rain$stratum),
     expand = expansion(add = 0.4)
   ) +
   labs(
-    x = "Daily Chance Sample Exceeds Threshold\n(open: no rain; filled: after 10 mm)",
+    x = "Daily Chance Sample Exceeds Threshold",
     y = ""
   ) +
-  theme_minimal() +
-  theme(legend.position = "top", panel.grid.minor.y = element_blank())
+  theme_minimal(paper = "transparent") +
+  theme(
+    legend.position = "top",
+    panel.grid.minor = element_blank(),
+    panel.grid.major = element_line(colour = "grey85")
+  )
 
 ggsave(
   "figures/rain_effect.png",
-  width = 8,
-  height = 4,
-  bg = "white"
+  width = 7,
+  height = 5
 )
