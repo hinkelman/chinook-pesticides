@@ -183,7 +183,7 @@ ggplot(exceed, aes(wy_day, p, color = stratum)) +
 
 ggsave(
   "figures/seasonal_exceedance.png",
-  width = 7,
+  width = 8,
   height = 5
 )
 
@@ -262,27 +262,26 @@ example <- fish$daily_share |>
 
 example_labels <- overlap_stratum |>
   filter(stratum == example_stratum & run == example_run) |>
-  mutate(
-    text = paste0(
-      scales::percent(overlap, accuracy = 1),
-      " of ",
-      tolower(example_run),
-      "-run time\nin water above threshold"
-    )
-  )
+  mutate(text = scales::percent(overlap, accuracy = 1))
 
 ggplot(example, aes(wy_day)) +
   geom_area(aes(y = share), fill = "grey85") +
   geom_area(aes(y = share_exceed, fill = chemical_name)) +
   geom_text(
     data = example_labels,
-    aes(x = 5, y = 0.95 * max(example$share), label = text),
+    aes(
+      x = 5,
+      y = 0.05 * max(example$share),
+      label = text,
+      color = chemical_name
+    ),
     hjust = 0,
     vjust = 1,
     size = 3.5
   ) +
   facet_wrap(~chemical_name, nrow = 1) +
   scale_fill_manual(values = chem_colors, guide = "none") +
+  scale_colour_manual(values = chem_colors, guide = "none") +
   scale_x_continuous(breaks = wy_breaks, labels = wy_labels) +
   scale_y_continuous(breaks = seq(0, 0.02, 0.002), labels = scales::percent) +
   labs(
