@@ -114,7 +114,7 @@ ggplot() +
 
 ggsave(
   "figures/prism_example_2010-10-25.png",
-  width = 8,
+  width = 6,
   height = 8,
   bg = "white"
 )
