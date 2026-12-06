@@ -1,0 +1,242 @@
+source("00_setup.R")
+
+fish <- readRDS(file.path("data", "fish_timing.rds")) # from 04_fish-timing.R
+ov <- readRDS(file.path("data", "overlap.rds")) # from 06_overlap.R
+
+run_colors <- c("Winter" = "#2a78d6", "Spring" = "#1baf7a", "Fall" = "#eb6834")
+chem_colors <- c(
+  "Bifenthrin" = "#14213D",
+  "Imidacloprid" = "#7A4FB5",
+  "Diuron" = "#C24E1E"
+)
+
+# x axis in day of water year
+wy_breaks <- c(1, 93, 183, 274)
+wy_labels <- c("Oct", "Jan", "Apr", "Jul")
+
+# Run timing -----------------------------------------------------------
+
+# smoothed timing curve for each run and stratum, pooled across years (04)
+ggplot(
+  fish$daily_share,
+  aes(wy_day, share, color = run, fill = run)
+) +
+  geom_ribbon(
+    aes(ymin = share_lower, ymax = share_upper),
+    alpha = 0.15,
+    color = NA
+  ) +
+  geom_line(linewidth = 0.7) +
+  facet_wrap(~stratum) +
+  scale_color_manual(name = "Chinook Salmon Run", values = run_colors) +
+  scale_fill_manual(name = "Chinook Salmon Run", values = run_colors) +
+  scale_x_continuous(breaks = wy_breaks, labels = wy_labels) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(x = "", y = "Daily Percentage of Annual Catch") +
+  theme_minimal() +
+  theme(legend.position = "inside", legend.position.inside = c(0.85, 0.25))
+
+ggsave(
+  "figures/run_timing.png",
+  width = 10,
+  height = 7,
+  bg = "white"
+)
+
+# Seasonal exceedance --------------------------------------------------
+
+exceed <- ov$daily_p |>
+  filter(wy_day <= 365) |>
+  group_by(chemical_name, stratum, wy_day) |>
+  summarise(p = mean(p)) |>
+  arrange(wy_day) |>
+  group_by(chemical_name, stratum) |>
+  mutate(
+    # 7-day moving average; 2nd argument is weights (which are all same)
+    p = as.numeric(stats::filter(p, rep(1 / 7, 7), sides = 2, circular = TRUE))
+  ) |>
+  ungroup() |>
+  mutate(
+    chemical_name = factor(
+      chemical_name,
+      levels = chemicals,
+      labels = stringr::str_to_sentence(chemicals)
+    )
+  )
+
+ggplot(exceed, aes(wy_day, p, color = stratum)) +
+  geom_line(linewidth = 0.6) +
+  facet_wrap(~chemical_name, nrow = 1) +
+  scale_color_brewer(name = "", type = "qual", palette = "Set2") +
+  scale_x_continuous(breaks = wy_breaks, labels = wy_labels) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    x = "",
+    y = "Daily Chance Sample Exceeds Threshold"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "top")
+
+ggsave(
+  "figures/seasonal_exceedance.png",
+  width = 10,
+  height = 7,
+  bg = "white"
+)
+
+# Overlap --------------------------------------------------------------
+
+# mean overlap across years with a 95% interval; years are averaged draw by
+# draw before taking the interval (as in 06)
+overlap_stratum <- ov$overlap |>
+  group_by(chemical_name, run, stratum) |>
+  summarise({
+    d <- rowMeans(do.call(cbind, draws))
+    tibble(
+      overlap = mean(d),
+      overlap_lower = unname(quantile(d, 0.025)),
+      overlap_upper = unname(quantile(d, 0.975))
+    )
+  }) |>
+  ungroup() |>
+  mutate(
+    chemical_name = factor(
+      chemical_name,
+      levels = chemicals,
+      labels = stringr::str_to_sentence(chemicals)
+    ),
+    run = factor(run, levels = chn_runs),
+    stratum = factor(stratum, levels = rev(strata_levels)),
+    label = paste0(
+      scales::percent(overlap, accuracy = 1),
+      "\n(",
+      round(100 * overlap_lower),
+      "-",
+      round(100 * overlap_upper),
+      "%)"
+    )
+  )
+
+ggplot(overlap_stratum, aes(run, stratum, fill = overlap)) +
+  geom_tile(color = "white", linewidth = 1) +
+  geom_text(aes(label = label), size = 3, lineheight = 0.9, color = "black") +
+  facet_wrap(~chemical_name, nrow = 1) +
+  scale_fill_gradient(
+    name = "Overlap",
+    low = "#f2f0f7",
+    high = "#756bb1",
+    labels = scales::percent
+  ) +
+  labs(x = "Chinook Salmon Run", y = "") +
+  theme_minimal() +
+  theme(panel.grid = element_blank())
+
+ggsave(
+  "figures/overlap.png",
+  width = 10,
+  height = 7,
+  bg = "white"
+)
+
+# Overlap as a share of time: one stratum and run ----------------------
+
+# grey: the run's timing curve (its time in the stratum, sums to 100%);
+# colored: timing x daily chance of exceedance (the part of that time spent in
+# water above the threshold). Overlap is the colored area / grey area; the label
+# is the model value from 06.
+example_stratum <- "Southern Delta"
+example_run <- "Fall"
+
+example <- fish$daily_share |>
+  filter(stratum == example_stratum & run == example_run & wy_day <= 365) |>
+  select(wy_day, share) |>
+  inner_join(
+    exceed |>
+      filter(stratum == example_stratum) |>
+      select(chemical_name, wy_day, p),
+    by = "wy_day"
+  ) |>
+  mutate(share_exceed = share * p)
+
+example_labels <- overlap_stratum |>
+  filter(stratum == example_stratum & run == example_run) |>
+  mutate(
+    text = paste0(
+      scales::percent(overlap, accuracy = 1),
+      " of ",
+      tolower(example_run),
+      "-run time\nin water above threshold"
+    )
+  )
+
+ggplot(example, aes(wy_day)) +
+  geom_area(aes(y = share), fill = "grey85") +
+  geom_area(aes(y = share_exceed, fill = chemical_name)) +
+  geom_text(
+    data = example_labels,
+    aes(x = 5, y = 0.95 * max(example$share), label = text),
+    hjust = 0,
+    vjust = 1,
+    size = 3.5
+  ) +
+  facet_wrap(~chemical_name, nrow = 1) +
+  scale_fill_manual(values = chem_colors, guide = "none") +
+  scale_x_continuous(breaks = wy_breaks, labels = wy_labels) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    x = "",
+    y = "Daily Percentage of Annual Catch",
+    title = paste0(example_stratum, " ", example_run, "-Run Chinook Salmon")
+  ) +
+  theme_minimal()
+
+ggsave(
+  "figures/overlap_area.png",
+  width = 8,
+  height = 4,
+  bg = "white"
+)
+
+# Rain effect ----------------------------------------------------------
+
+# chance a sample exceeds the threshold with no rain vs. after a moderate storm
+# (10 mm in the previous ~24 hours), on March 1 (06)
+# one panel: strata on the y axis, chemicals shifted up or down within each
+# stratum so their lines don't overlap
+chem_shift <- c("bifenthrin" = 0.2, "imidacloprid" = 0, "diuron" = -0.2)
+
+rain <- ov$rain_effect |>
+  mutate(
+    stratum = factor(stratum, levels = rev(strata_levels)),
+    y = as.numeric(stratum) + chem_shift[as.character(chemical_name)],
+    chemical_name = factor(
+      chemical_name,
+      levels = chemicals,
+      labels = stringr::str_to_sentence(chemicals)
+    )
+  )
+
+ggplot(rain, aes(y = y, color = chemical_name)) +
+  geom_segment(aes(x = p_none, xend = p_storm, yend = y), linewidth = 0.8) +
+  geom_point(aes(x = p_none), shape = 21, fill = "white", size = 2.5) +
+  geom_point(aes(x = p_storm), size = 2.5) +
+  scale_color_manual(name = "", values = chem_colors) +
+  scale_x_continuous(labels = scales::percent, limits = c(0, NA)) +
+  scale_y_continuous(
+    breaks = seq_along(levels(rain$stratum)),
+    labels = levels(rain$stratum),
+    expand = expansion(add = 0.4)
+  ) +
+  labs(
+    x = "Daily Chance Sample Exceeds Threshold\n(open: no rain; filled: after 10 mm)",
+    y = ""
+  ) +
+  theme_minimal() +
+  theme(legend.position = "top", panel.grid.minor.y = element_blank())
+
+ggsave(
+  "figures/rain_effect.png",
+  width = 8,
+  height = 4,
+  bg = "white"
+)
