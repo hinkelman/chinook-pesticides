@@ -203,10 +203,7 @@ ggplot(exceed, aes(wy_day, p, color = stratum)) +
     x = "",
     y = "Daily Chance Sample Exceeds Threshold"
   ) +
-  theme_slide() +
-  theme(legend.position = "top") +
-  # five regions don't fit on one line at this size
-  guides(colour = guide_legend(nrow = 2, override.aes = list(linewidth = 2)))
+  theme_slide()
 
 save_slide("figures/seasonal_exceedance.png", width = 9.6, height = 6)
 
