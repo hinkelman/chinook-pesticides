@@ -17,6 +17,50 @@ chem_colors <- c(
 wy_breaks <- c(1, 93, 183, 274)
 wy_labels <- c("Oct", "Jan", "Apr", "Jul")
 
+# Slide theme ----------------------------------------------------------
+
+font_family <- "Arial"
+ink <- "#14213D" # titles, strips, legend text
+ink_soft <- "#3D4756" # axis text
+
+theme_slide <- function(base_size = 15) {
+  theme_minimal(base_size = base_size, base_family = font_family) +
+    theme(
+      plot.background = element_blank(), # transparent PNG
+      text = element_text(colour = ink),
+      axis.text = element_text(colour = ink_soft, size = rel(0.9)),
+      axis.title = element_text(colour = ink_soft),
+      strip.text = element_text(colour = ink, face = "bold", size = rel(1)),
+      legend.text = element_text(colour = ink, size = rel(0.9)),
+      legend.title = element_text(colour = ink, size = rel(0.95)),
+      plot.title = element_text(colour = ink, face = "bold", size = rel(1.1)),
+      panel.grid.minor = element_blank(),
+      panel.grid.major = element_line(colour = "grey80", linewidth = 0.4)
+    )
+}
+
+# maps: no axes or grid, same text style
+theme_slide_map <- function(base_size = 15) {
+  theme_void(base_size = base_size, base_family = font_family) +
+    theme(
+      legend.text = element_text(colour = ink, size = rel(0.9)),
+      legend.title = element_text(colour = ink, size = rel(0.95)),
+      legend.key.size = unit(1.2, "lines")
+    )
+}
+
+# ragg renders text and transparency the same on macOS, Windows, and Linux
+save_slide <- function(file, width, height) {
+  ggsave(
+    file,
+    width = width,
+    height = height,
+    dpi = 200,
+    device = ragg::agg_png,
+    bg = "transparent"
+  )
+}
+
 # Surf Sites Map --------------------------------------------------------------
 
 ggplot() +
@@ -30,13 +74,9 @@ ggplot() +
   ) +
   scale_fill_brewer(name = "", type = "qual", palette = "Set2") +
   coord_sf(crs = st_crs(surf$sites_sf), expand = TRUE) +
-  theme_void()
+  theme_slide_map()
 
-ggsave(
-  "figures/surf_sites.png",
-  width = 6,
-  height = 5
-)
+save_slide("figures/surf_sites.png", width = 6, height = 5)
 
 # DJFMP Sites  -----------------------------------------------------------------
 
@@ -51,13 +91,9 @@ ggplot() +
   ) +
   scale_fill_brewer(name = "", type = "qual", palette = "Set2") +
   coord_sf(crs = st_crs(djfmp$sites_sf), expand = TRUE) +
-  theme_void()
+  theme_slide_map()
 
-ggsave(
-  "figures/djfmp_sites.png",
-  width = 6,
-  height = 5,
-)
+save_slide("figures/djfmp_sites.png", width = 6, height = 5)
 
 # PRISM example figure --------------------------------------------------------
 
@@ -90,8 +126,11 @@ ggplot() +
   geom_sf(data = strata_r, fill = NA, linewidth = 0.6, colour = "black") +
   geom_sf_label(
     data = lab,
-    aes(label = paste(stratum, "\n", round(prcp_mm), "mm")),
-    size = 2.5,
+    aes(label = paste(round(prcp_mm), "mm")),
+    size = 12,
+    size.unit = "pt",
+    family = font_family,
+    colour = ink,
     linewidth = 0,
     fill = alpha("white", 0.8)
   ) +
@@ -101,13 +140,9 @@ ggplot() +
     name = "Precip. \n(mm)"
   ) +
   coord_sf(crs = sf::st_crs(strata_r), expand = FALSE) +
-  theme_void()
+  theme_slide_map()
 
-ggsave(
-  "figures/prism_example_2010-10-25.png",
-  width = 5.625,
-  height = 7.5,
-)
+save_slide("figures/prism_example_2010-10-25.png", width = 4.42, height = 5.9)
 
 
 # Run timing -----------------------------------------------------------
@@ -122,26 +157,20 @@ ggplot(
     alpha = 0.15,
     color = NA
   ) +
-  geom_line(linewidth = 0.7) +
+  geom_line(linewidth = 1) +
   facet_wrap(~stratum) +
   scale_color_manual(name = "Chinook Salmon Run", values = run_colors) +
   scale_fill_manual(name = "Chinook Salmon Run", values = run_colors) +
   scale_x_continuous(breaks = wy_breaks, labels = wy_labels) +
   scale_y_continuous(labels = scales::percent) +
   labs(x = "", y = "Daily Percentage of Annual Catch") +
-  theme_minimal(paper = "transparent") +
+  theme_slide() +
   theme(
     legend.position = "inside",
-    legend.position.inside = c(0.85, 0.25),
-    panel.grid.minor = element_blank(),
-    panel.grid.major = element_line(colour = "grey85")
+    legend.position.inside = c(0.85, 0.25)
   )
 
-ggsave(
-  "figures/run_timing.png",
-  width = 7,
-  height = 5
-)
+save_slide("figures/run_timing.png", width = 8.4, height = 6)
 
 # Seasonal exceedance --------------------------------------------------
 
@@ -165,7 +194,7 @@ exceed <- ov$daily_p |>
   )
 
 ggplot(exceed, aes(wy_day, p, color = stratum)) +
-  geom_line(linewidth = 0.6) +
+  geom_line(linewidth = 0.9) +
   facet_wrap(~chemical_name, nrow = 1) +
   scale_color_brewer(name = "", type = "qual", palette = "Set2") +
   scale_x_continuous(breaks = wy_breaks, labels = wy_labels) +
@@ -174,18 +203,12 @@ ggplot(exceed, aes(wy_day, p, color = stratum)) +
     x = "",
     y = "Daily Chance Sample Exceeds Threshold"
   ) +
-  theme_minimal(paper = "transparent") +
-  theme(
-    legend.position = "top",
-    panel.grid.minor = element_blank(),
-    panel.grid.major = element_line(colour = "grey85")
-  )
+  theme_slide() +
+  theme(legend.position = "top") +
+  # five regions don't fit on one line at this size
+  guides(colour = guide_legend(nrow = 2, override.aes = list(linewidth = 2)))
 
-ggsave(
-  "figures/seasonal_exceedance.png",
-  width = 8,
-  height = 5
-)
+save_slide("figures/seasonal_exceedance.png", width = 9.6, height = 6)
 
 # Overlap --------------------------------------------------------------
 
@@ -210,19 +233,29 @@ overlap_stratum <- ov$overlap |>
     ),
     run = factor(run, levels = chn_runs),
     stratum = factor(stratum, levels = rev(strata_levels)),
+    # the interval without its own % signs, so it fits in the cell
     label = paste0(
       scales::percent(overlap, accuracy = 1),
       "\n(",
       round(100 * overlap_lower),
       "-",
       round(100 * overlap_upper),
-      "%)"
-    )
+      ")"
+    ),
+    # white text on the darkest cells
+    text_color = ifelse(overlap > 0.35, "white", ink)
   )
 
 ggplot(overlap_stratum, aes(run, stratum, fill = overlap)) +
   geom_tile(color = "white", linewidth = 1) +
-  geom_text(aes(label = label), size = 3, lineheight = 0.9, color = "black") +
+  geom_text(
+    aes(label = label, color = text_color),
+    size = 12,
+    size.unit = "pt",
+    family = font_family,
+    lineheight = 0.9
+  ) +
+  scale_color_identity() +
   facet_wrap(~chemical_name, nrow = 1) +
   scale_fill_gradient(
     name = "Overlap",
@@ -231,14 +264,12 @@ ggplot(overlap_stratum, aes(run, stratum, fill = overlap)) +
     labels = scales::percent
   ) +
   labs(x = "Chinook Salmon Run", y = "") +
-  theme_minimal(paper = "transparent") +
-  theme(panel.grid = element_blank())
+  theme_slide() +
+  theme(panel.grid.major = element_blank()) +
+  # tiles sit on a run x region grid, so the axis ticks aren't needed
+  theme(axis.ticks = element_blank())
 
-ggsave(
-  "figures/overlap.png",
-  width = 8,
-  height = 5
-)
+save_slide("figures/overlap.png", width = 9.6, height = 6)
 
 # Overlap as a share of time: one stratum and run ----------------------
 
@@ -277,7 +308,10 @@ ggplot(example, aes(wy_day)) +
     ),
     hjust = 0,
     vjust = 1,
-    size = 3.5
+    size = 16,
+    size.unit = "pt",
+    family = font_family,
+    fontface = "bold"
   ) +
   facet_wrap(~chemical_name, nrow = 1) +
   scale_fill_manual(values = chem_colors, guide = "none") +
@@ -289,17 +323,9 @@ ggplot(example, aes(wy_day)) +
     y = "Daily Percentage of Annual Catch",
     title = paste0(example_stratum, " ", example_run, "-Run Chinook Salmon")
   ) +
-  theme_minimal(paper = "transparent") +
-  theme(
-    panel.grid.minor = element_blank(),
-    panel.grid.major = element_line(colour = "grey85")
-  )
+  theme_slide()
 
-ggsave(
-  "figures/overlap_area.png",
-  width = 8,
-  height = 5
-)
+save_slide("figures/overlap_area.png", width = 9.6, height = 6)
 
 # Rain effect ----------------------------------------------------------
 
@@ -321,9 +347,15 @@ rain <- ov$rain_effect |>
   )
 
 ggplot(rain, aes(y = y, color = chemical_name)) +
-  geom_segment(aes(x = p_none, xend = p_storm, yend = y), linewidth = 0.8) +
-  geom_point(aes(x = p_none), shape = 21, fill = "white", size = 2.5) +
-  geom_point(aes(x = p_storm), size = 2.5) +
+  geom_segment(aes(x = p_none, xend = p_storm, yend = y), linewidth = 1.1) +
+  geom_point(
+    aes(x = p_none),
+    shape = 21,
+    fill = "white",
+    size = 3.5,
+    stroke = 1.1
+  ) +
+  geom_point(aes(x = p_storm), size = 3.5) +
   scale_color_manual(name = "", values = chem_colors) +
   scale_x_continuous(labels = scales::percent, breaks = seq(0, 1, 0.1)) +
   scale_y_continuous(
@@ -335,15 +367,7 @@ ggplot(rain, aes(y = y, color = chemical_name)) +
     x = "Daily Chance Sample Exceeds Threshold",
     y = ""
   ) +
-  theme_minimal(paper = "transparent") +
-  theme(
-    legend.position = "top",
-    panel.grid.minor = element_blank(),
-    panel.grid.major = element_line(colour = "grey85")
-  )
+  theme_slide() +
+  theme(legend.position = "top")
 
-ggsave(
-  "figures/rain_effect.png",
-  width = 7,
-  height = 5
-)
+save_slide("figures/rain_effect.png", width = 7, height = 5)
